@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Radar ARA IDX</title>
+<meta name="claude:search" content="Alat pemindai saham Bursa Efek Indonesia untuk menit-menit pertama setelah pembukaan jam 09.00. Tempel data harga, hitung skor momentum, harga ARA, rencana entry, stop loss, target jual, dan peringatan kondisi pasar. Mirip screener saham harian atau scanner gap-up.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root{--bg:#f2f4f7;--card:#fff;--ink:#16202c;--mut:#5d6b7a;--line:#d9dfe6;--acc:#2438c9;--up:#0b8a58;--dn:#c0352b;--wn:#a86a00;--soft:#e8ecf8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a22;--card:#1c242f;--ink:#e6ebf1;--mut:#9aa8b8;--line:#2e3a48;--acc:#8fa2ff;--up:#3ccf93;--dn:#ff7b70;--wn:#f0b44a;--soft:#262f45}}
+:root[data-theme="dark"]{--bg:#141a22;--card:#1c242f;--ink:#e6ebf1;--mut:#9aa8b8;--line:#2e3a48;--acc:#8fa2ff;--up:#3ccf93;--dn:#ff7b70;--wn:#f0b44a;--soft:#262f45}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.m{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+header{padding:20px 20px 8px;max-width:1500px;margin:auto}
+h1{margin:0;font-size:24px;letter-spacing:-.01em}
+header p{margin:4px 0 0;color:var(--mut);max-width:70ch}
+.wrap{display:grid;grid-template-columns:330px 1fr;gap:16px;padding:12px 20px 32px;max-width:1500px;margin:auto}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 8px;font-size:15px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
+textarea,input{width:100%;font:13px "IBM Plex Mono",monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px}
+textarea{min-height:150px;resize:vertical}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:600 14px "IBM Plex Sans",sans-serif;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:6px;padding:8px 12px;cursor:pointer}
+button.s{background:transparent;color:var(--acc)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.st{border-left:6px solid var(--up)}.st.w{border-color:var(--wn)}.st.r{border-color:var(--dn)}
+.st b.big{font-size:18px}
+.kv{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0;font-size:13px;color:var(--mut)}
+.kv span b{color:var(--ink)}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:1050px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mut);position:sticky;top:0;background:var(--card)}
+th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
+tr.r{cursor:pointer}tr.r:hover{background:var(--soft)}
+tr.x{opacity:.55}
+.bar{display:inline-block;height:8px;border-radius:4px;background:var(--acc);vertical-align:middle;margin-right:6px}
+.tag{font-size:12px;padding:1px 7px;border-radius:9px;border:1px solid var(--line)}
+.k{color:var(--up);border-color:var(--up)}.p{color:var(--wn);border-color:var(--wn)}.h{color:var(--dn);border-color:var(--dn)}
+.up{color:var(--up)}.dn{color:var(--dn)}
+tr.d{display:none}tr.d.o{display:table-row}tr.d td{text-align:left;white-space:normal;background:var(--soft)}
+.chip{display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border-radius:5px;background:var(--card);border:1px solid var(--line)}
+small,.note{color:var(--mut);font-size:12.5px}
+ul{margin:6px 0 0;padding-left:18px}
+</style>
+</head>
+<body>
+<header>
+<h1>Radar ARA IDX</h1>
+<p>Peringkat saham dari data menit-menit pertama setelah 09.00, lengkap dengan harga ARA, rencana entry, stop loss, dan target jual. Skor adalah peringkat heuristik, bukan peluang pasti, dan bukan rekomendasi investasi.</p>
+</header>
+<div class="wrap">
+<aside>
+<div class="card">
+<h2>1. Data pembukaan</h2>
+<small>Ekspor dari aplikasi sekuritas atau data vendor, lalu tempel di sini. Kolom: kode, prev, open, high, low, last, vol, value, avgvol5, bid, offer, flag (flag opsional: FCA, UMA, PPK).</small>
+<textarea id="data" spellcheck="false" placeholder="kode,prev,open,high,low,last,vol,value,avgvol5,bid,offer,flag"></textarea>
+<div class="g2">
+<div><label for="t">Menit sejak 09.00</label><input id="t" type="number" min="1" max="60" value="3"></div>
+<div><label for="ihsg">IHSG hari ini (%)</label><input id="ihsg" type="number" step="0.01" value="-0.87"></div>
+<div><label for="minp">Harga minimum (Rp)</label><input id="minp" type="number" value="50"></div>
+<div><label for="minv">Nilai transaksi min (Rp)</label><input id="minv" type="number" value="500000000"></div>
+<div><label for="sl">Batas stop loss (%)</label><input id="sl" type="number" step="0.5" value="3"></div>
+<div><label for="fee">Biaya beli+jual (%)</label><input id="fee" type="number" step="0.05" value="0.4"></div>
+<div><label for="adv">Saham naik (breadth)</label><input id="adv" type="number" value="125"></div>
+<div><label for="dec">Saham turun (breadth)</label><input id="dec" type="number" value="333"></div>
+<small style="grid-column:1/-1">Isian awal adalah snapshot TradingView 17 Des 2026 dari salinan tersimpan, bisa sudah lewat. Perbarui dari <a style="color:var(--acc)" href="https://id.tradingview.com/symbols/IDX-COMPOSITE/" target="_blank" rel="noopener">halaman IHSG</a>. Data per saham ada di <a style="color:var(--acc)" href="https://id.tradingview.com/screener/" target="_blank" rel="noopener">Stock Screener</a>. Kosongkan naik/turun agar breadth dihitung dari daftar yang ditempel.</small>
+</div>
+</div>
+<div class="card">
+<h2>2. Headline berita</h2>
+<small>Tempel judul berita pagi ini, satu per baris. Radar mencari kata kunci yang biasanya menekan seluruh pasar.</small>
+<textarea id="news" style="min-height:90px" placeholder="Contoh: Rupiah melemah, asing net sell besar"></textarea>
+<div style="margin-top:10px;display:flex;gap:8px"><button id="go">Analisis</button><button class="s" id="demo">Muat contoh</button></div>
+</div>
+</aside>
+<main>
+<div class="card st" id="mk"><b class="big">Menunggu data</b><p class="note">Tempel data pembukaan atau klik “Muat contoh”.</p></div>
+<div class="card sc"><h2>Peringkat kandidat naik sampai ARA</h2><div id="out"><p class="note">Belum ada data.</p></div></div>
+<div class="card note">
+<b>Aturan BEI yang dipakai (per 17 Des 2026)</b>
+<ul>
+<li>ARA: Rp1–10 naik Rp1; Rp11–200 35%; di atas Rp200–5.000 25%; di atas Rp5.000 20%. Dihitung dari harga penutupan kemarin dan dibulatkan ke fraksi harga.</li>
+<li>ARB asimetris 7% berlaku 19 Okt–31 Des 2026 (Rp11–14: Rp1). BEI menyebut akan mengevaluasi ulang, jadi cek pengumuman terbaru untuk 2027.</li>
+<li>Trading halt 30 menit jika IHSG turun lebih dari 8%, lalu lagi di lebih dari 15% (aturan sejak April 2025, cek apakah sudah direvisi).</li>
+<li>Skor (0–100): volume relatif 30, tekanan bid vs offer 20, kenaikan dari kemarin 20, posisi harga di range 10, ukuran gap 10, likuiditas 10. Saham papan pemantauan khusus, UMA, atau sudah ARA dikeluarkan dari ranking.</li>
+<li>Entry memakai pola buy-stop: beli saat harga menembus high menit awal. Stop loss di bawah low awal atau batas % Anda, mana yang lebih ketat. TP1/TP2 di 40%/70% jarak entry ke ARA, TP3 satu fraksi di bawah ARA.</li>
+</ul>
+</div>
+</main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tick=p=>p<200?1:p<500?2:p<2000?5:p<5000?10:25;
+const fl=p=>{const t=tick(p);return Math.floor(p/t+1e-9)*t};
+const ce=p=>{const t=tick(p);return Math.ceil(p/t-1e-9)*t};
+const dn1=p=>Math.max(1,p-tick(p-1e-9));
+const ARB=.07;
+const ara=p=>p<=10?p+1:fl(p*(1+(p<=200?.35:p<=5000?.25:.2)));
+const arb=p=>p<=14?Math.max(1,p-1):ce(p*(1-ARB));
+const f0=n=>Math.round(n).toLocaleString('id-ID');
+const pc=n=>(n>=0?'+':'')+n.toFixed(1).replace('.',',')+'%';
+const cl=x=>Math.max(0,Math.min(1,x));
+const SAMPLE=`kode,prev,open,high,low,last,vol,value,avgvol5,bid,offer,flag
+DEMO1,150,152,160,151,158,9500000,1450000000,40000000,52000000,18000000,
+DEMO2,420,424,452,422,448,3200000,1400000000,12000000,30000000,9000000,
+DEMO3,1100,1105,1150,1100,1140,1500000,1700000000,6000000,12000000,5000000,
+DEMO4,68,70,75,69,73,30000000,2100000000,90000000,80000000,60000000,
+DEMO5,3200,3210,3300,3200,3280,300000,980000000,1800000,2500000,1200000,
+DEMO6,98,98,98,96,96,4000000,390000000,50000000,5000000,15000000,
+DEMO7,260,262,325,262,325,8000000,2300000000,20000000,0,0,
+DEMO8,540,560,590,555,585,2500000,1450000000,8000000,9000000,3000000,UMA
+DEMO9,8200,8250,8300,8150,8175,100000,830000000,500000,300000,700000,
+DEMO10,2050,2060,2230,2060,2200,900000,1950000000,3000000,6000000,2000000,`;
+const NEG=[['trading halt',3],['suspensi',2],['crash',3],['anjlok',3],['ambles',2],['jeblok',3],['resesi',2],['krisis',3],['gagal bayar',3],['capital outflow',2],['net sell',2],['perang',2],['eskalasi',2],['tarif',2],['sanksi',2],['downgrade',2],['delisting',2],['msci',2],['rupiah melemah',2],['rupiah anjlok',3],['suku bunga naik',2],['bi rate naik',2],['hawkish',2],['volatil',1],['koreksi',1],['tekanan jual',1],['inflasi',1],['defisit',1]];
+const POS=['stimulus','bi rate turun','suku bunga turun','net buy','rebound','menguat','pemangkasan suku bunga'];
+function parse(txt){
+ const L=txt.trim().split(/\r?\n/).filter(x=>x.trim());if(L.length<2)return[];
+ const d=L[0].includes('\t')?'\t':L[0].includes(';')?';':',';
+ const H=L[0].split(d).map(h=>h.trim().toLowerCase());
+ const num=s=>parseFloat(String(s||'').replace(/[.,\s]/g,''))||0;
+ return L.slice(1).map(l=>{const c=l.split(d),o={};H.forEach((h,i)=>o[h]=(c[i]||'').trim());
+  return{k:(o.kode||'').toUpperCase(),prev:num(o.prev),open:num(o.open),high:num(o.high),low:num(o.low),last:num(o.last),vol:num(o.vol),val:num(o.value),av:num(o.avgvol5),bid:num(o.bid),off:num(o.offer),flag:(o.flag||'').toUpperCase()}
+ }).filter(r=>r.k&&r.prev>0&&r.last>0&&r.open>0);
+}
+function calc(r,P){
+ const f=Math.min(1,.04*Math.sqrt(P.t));
+ r.ara=ara(r.prev);r.arb=arb(r.prev);
+ r.chg=(r.last/r.prev-1)*100;r.gap=(r.open/r.prev-1)*100;
+ r.room=(r.ara/r.last-1)*100;
+ r.rv=r.av>0?r.vol/(r.av*f):0;
+ const tot=r.bid+r.off;r.imb=tot>0?r.bid/tot:.5;
+ const pr=r.high>r.low?cl((r.last-r.low)/(r.high-r.low)):.5;
+ const gp=r.gap<0?0:r.gap<=6?10:10*cl(1-(r.gap-6)/10);
+ r.s=Math.round(30*cl((r.rv-1)/4)+20*cl((r.imb-.5)/.3)+20*cl(r.chg/10)+10*pr+gp+10*cl(r.val/P.minv));
+ r.ex=/FCA|UMA|PPK|PEMANTAUAN|SUSP/.test(r.flag)?'Papan khusus/UMA':r.last>=r.ara?'Sudah ARA':r.room<10?'Ruang <10%':r.last<P.minp?'Harga di bawah min':'';
+ r.lab=r.ex?r.ex:r.s>=70?'Kuat':r.s>=50?'Pantau':'Lemah';
+ r.entry=ce(Math.max(r.last,r.high));
+ r.sl=Math.min(ce(Math.max(dn1(r.low),r.entry*(1-P.sl/100))),dn1(r.entry));
+ r.tp=[.4,.7].map(x=>fl(r.entry+(r.ara-r.entry)*x));r.tp.push(dn1(r.ara));
+ r.rr=(r.tp[0]-r.entry)/Math.max(1,r.entry-r.sl);
+ r.be=ce(r.entry*(1+P.fee/100));
+ return r;
+}
+function market(rows,P,txt){
+ let n=rows.length,adv=rows.filter(r=>r.chg>0).length,dec=rows.filter(r=>r.chg<0).length;if(P.adv+P.dec>0){adv=P.adv;dec=P.dec;n=P.adv+P.dec}
+ const avg=rows.length?rows.reduce((a,r)=>a+r.chg,0)/rows.length:0,na=rows.filter(r=>r.last>=r.ara).length,nb=rows.filter(r=>r.last<=r.arb).length;
+ const low=txt.toLowerCase();let neg=0,hits=[];NEG.forEach(([w,s])=>{if(low.includes(w)){neg+=s;hits.push(w)}});
+ const pos=POS.filter(w=>low.includes(w));
+ const dp=n?dec/n*100:0;let lv=0,why=[];
+ if(P.ihsg<=-8){lv=3;why.push('IHSG turun lebih dari 8%: trading halt dipicu atau sangat dekat.')}
+ if(P.ihsg<=-3||(n>=30&&dp>=75)||(neg>=5&&P.ihsg<=-1)){lv=Math.max(lv,2);why.push('Tekanan jual luas.')}
+ if(P.ihsg<=-1.5||(n>=30&&dp>=60)||neg>=3){lv=Math.max(lv,1);why.push('Tanda pelemahan pasar.')}
+ return{n,adv,dec,avg,na,nb,hits,pos,lv,why,dp,neg};
+}
+function run(){
+ const P={t:+$('t').value||1,ihsg:+$('ihsg').value||0,minp:+$('minp').value||0,minv:+$('minv').value||1,sl:+$('sl').value||3,fee:+$('fee').value||0,adv:+$('adv').value||0,dec:+$('dec').value||0};
+ const rows=parse($('data').value).map(r=>calc(r,P));
+ const M=market(rows,P,$('news').value);
+ const box=$('mk');box.className='card st'+(M.lv==1?' w':M.lv>=2?' r':'');
+ const T=['Pasar normal','Waspada','Risk-off: jangan entry baru','Trading halt / panik'][M.lv];
+ const G=['Entry boleh untuk skor Kuat. Tetap pasang stop loss.','Kecilkan ukuran posisi separuh dan hanya ambil skor 70 ke atas.','Hindari entry baru. Saham yang naik di tengah pasar jatuh sering cepat berbalik.','Perdagangan bisa dihentikan 30 menit. Jangan memburu harga.'][M.lv];
+ box.innerHTML=`<b class="big">${T}</b> <span class="note">${esc(G)}</span>
+ <div class="kv m"><span>Cakupan breadth <b>${M.n}</b></span><span>Turun <b class="dn">${Math.round(M.dp)}%</b></span><span>Naik <b class="up">${M.adv}</b></span><span>Turun <b class="dn">${M.dec}</b></span><span>Rata-rata <b>${pc(M.avg)}</b></span><span>ARA <b>${M.na}</b></span><span>ARB <b>${M.nb}</b></span><span>IHSG <b>${pc(P.ihsg)}</b></span></div>
+ ${M.why.length?'<p class="note">'+esc(M.why.join(' '))+'</p>':''}
+ ${M.hits.length?'<p class="note">Kata kunci negatif di berita: <b>'+M.hits.map(esc).join(', ')+'</b></p>':''}
+ ${M.pos.length?'<p class="note">Kata kunci positif: '+M.pos.map(esc).join(', ')+'</p>':''}
+ <p class="note">${P.adv+P.dec>0?'Breadth memakai angka naik/turun yang Anda isi.':'Breadth dihitung dari daftar yang Anda tempel. Isi angka naik/turun atau tempel seluruh saham agar akurat.'}</p>`;
+ if(!rows.length){$('out').innerHTML='<p class="note">Tempel data pembukaan di kolom kiri (baris pertama berisi nama kolom) atau klik “Muat contoh”.</p>';return}
+ rows.sort((a,b)=>(!!a.ex-!!b.ex)||b.s-a.s);
+ let h=`<table><thead><tr><th>#</th><th>Kode</th><th>Skor</th><th>Sinyal</th><th>Open</th><th>Last</th><th>Vs kemarin</th><th>ARA</th><th>Ruang ke ARA</th><th>Vol relatif</th><th>Bid%</th><th>Entry</th><th>Stop loss</th><th>TP1</th><th>TP2</th><th>TP3</th><th>R:R</th><th>Impas</th></tr></thead><tbody>`;
+ rows.forEach((r,i)=>{
+  const c=r.ex?'h':r.lab=='Kuat'?'k':r.lab=='Pantau'?'p':'';
+  const lad=[5,10,15,20,25,30,35].map(x=>({x,p:ce(r.open*(1+x/100))})).filter(o=>o.p<r.ara).map(o=>`<span class="chip m">+${o.x}% = ${f0(o.p)}</span>`).join('');
+  h+=`<tr class="r m ${r.ex?'x':''}" data-i="${i}"><td>${i+1}</td><td><b>${esc(r.k)}</b></td><td><span class="bar" style="width:${r.s*.6}px"></span>${r.s}</td><td><span class="tag ${c}">${esc(r.lab)}</span></td><td>${f0(r.open)}</td><td>${f0(r.last)}</td><td class="${r.chg>=0?'up':'dn'}">${pc(r.chg)}</td><td>${f0(r.ara)}</td><td>${pc(r.room)}</td><td>${r.rv.toFixed(1).replace('.',',')}x</td><td>${Math.round(r.imb*100)}</td><td>${f0(r.entry)}</td><td class="dn">${f0(r.sl)}</td><td class="up">${f0(r.tp[0])}</td><td class="up">${f0(r.tp[1])}</td><td class="up">${f0(r.tp[2])}</td><td>${r.rr.toFixed(1).replace('.',',')}</td><td>${f0(r.be)}</td></tr>
+  <tr class="d" id="d${i}"><td colspan="18"><b>Tangga harga dari open ${f0(r.open)}:</b> ${lad}<span class="chip m"><b>ARA ${f0(r.ara)} = ${pc((r.ara/r.open-1)*100)} dari open, ${pc((r.ara/r.prev-1)*100)} dari kemarin</b></span><br><small>Beli saat harga menembus ${f0(r.entry)} (buy-stop). Impas setelah biaya di ${f0(r.be)}. ARB hari ini ${f0(r.arb)}. Skor: volume relatif ${r.rv.toFixed(1)}x, gap ${pc(r.gap)}, nilai transaksi Rp${f0(r.val)}.</small></td></tr>`;
+ });
+ $('out').innerHTML=h+'</tbody></table>';
+}
+$('out').addEventListener('click',e=>{const tr=e.target.closest('tr.r');if(tr)$('d'+tr.dataset.i).classList.toggle('o')});
+$('go').onclick=run;
+$('demo').onclick=()=>{$('data').value=SAMPLE;$('news').value='Contoh: IHSG dibuka stabil, asing net buy tipis';run()};
+run();let tm;['data','t','ihsg','minp','minv','sl','fee','news','adv','dec'].forEach(id=>$(id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,300)}));
+</script>
+</body>
+</html>

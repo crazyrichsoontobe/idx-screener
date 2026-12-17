@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Watchlist EOD IDX</title>
+<meta name="claude:search" content="Penyaring saham Bursa Efek Indonesia dari data harian penutupan. Unggah file CSV riwayat harga, lihat kandidat saham untuk besok, uji historis seberapa sering sinyal benar, dan rezim pasar. Mirip screener akhir hari atau daftar pantau malam.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root{--bg:#f2f4f7;--card:#fff;--ink:#16202c;--mut:#5d6b7a;--line:#d9dfe6;--acc:#2438c9;--up:#0b8a58;--dn:#c0352b;--wn:#a86a00;--soft:#e8ecf8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a22;--card:#1c242f;--ink:#e6ebf1;--mut:#9aa8b8;--line:#2e3a48;--acc:#8fa2ff;--up:#3ccf93;--dn:#ff7b70;--wn:#f0b44a;--soft:#262f45}}
+:root[data-theme="dark"]{--bg:#141a22;--card:#1c242f;--ink:#e6ebf1;--mut:#9aa8b8;--line:#2e3a48;--acc:#8fa2ff;--up:#3ccf93;--dn:#ff7b70;--wn:#f0b44a;--soft:#262f45}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.m{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+header,main{max-width:1300px;margin:auto;padding:16px 20px 0}
+h1{margin:0;font-size:24px}header p{margin:4px 0 0;color:var(--mut);max-width:75ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 8px;font-size:15px}
+label{font-size:13px;color:var(--mut)}
+input,textarea{font:13px "IBM Plex Mono",monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px;width:100%}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+button{font:600 14px "IBM Plex Sans",sans-serif;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:6px;padding:8px 12px;cursor:pointer}
+button.s{background:transparent;color:var(--acc)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.st{border-left:6px solid var(--up)}.st.w{border-color:var(--wn)}.st.r{border-color:var(--dn)}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;min-width:900px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mut)}th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
+.bar{display:inline-block;height:8px;border-radius:4px;background:var(--acc);margin-right:6px}
+.up{color:var(--up)}.dn{color:var(--dn)}.wn{color:var(--wn)}
+.note,small{color:var(--mut);font-size:12.5px}ul{padding-left:18px;margin:6px 0 0}
+</style>
+</head>
+<body>
+<header>
+<h1>Watchlist EOD IDX</h1>
+<p>Unggah riwayat harga harian, lalu lihat kandidat untuk besok pagi dan seberapa sering aturan ini benar pada data Anda sendiri. Skor adalah peringkat heuristik, bukan peluang pasti, dan bukan rekomendasi investasi.</p>
+</header>
+<main>
+<div class="card">
+<h2>1. Data harian</h2>
+<small>CSV dengan kolom <b>kode, tanggal, open, high, low, close, volume</b> (tanggal YYYY-MM-DD, angka titik desimal tanpa pemisah ribuan). Minimal 25 hari per saham, ideal 60 hari atau lebih. Skrip <b>fetch_eod.py</b> membuat file ini otomatis.</small>
+<div class="row" style="margin-top:8px">
+<div><label for="file">File CSV</label><input id="file" type="file" accept=".csv,.txt"></div>
+<div><label for="minp">Harga minimum (Rp)</label><input id="minp" type="number" value="50"></div>
+<div><label for="minv">Nilai transaksi min (Rp)</label><input id="minv" type="number" value="5000000000"></div>
+<div><label for="mins">Skor minimum</label><input id="mins" type="number" value="60"></div>
+<div><label for="top">Maks. kandidat</label><input id="top" type="number" value="15"></div>
+<div><button class="s" id="demo">Muat contoh (fiktif)</button></div>
+</div>
+</div>
+<div class="card st" id="mk"><b>Menunggu data</b><p class="note">Memuat eod.csv otomatis. Jika tidak muncul, unggah file CSV atau klik “Muat contoh”.</p></div>
+<div class="card sc"><h2>2. Kandidat untuk besok</h2><div id="out"><p class="note">Belum ada data.</p></div></div>
+<div class="card sc"><h2>3. Uji historis: seberapa sering sinyal ini benar?</h2><div id="bt"><p class="note">Belum ada data.</p></div></div>
+<div class="card"><h2>4. Bawa ke Radar ARA besok pagi</h2>
+<label for="codes">Kode kandidat</label><textarea id="codes" rows="2" readonly onfocus="this.select()"></textarea>
+<label for="tpl" style="display:block;margin-top:8px">Template CSV untuk Radar ARA (isi open, high, low, last, vol, value, bid, offer setelah 09.00)</label><textarea id="tpl" rows="5" readonly onfocus="this.select()"></textarea></div>
+<div class="card note"><b>Cara skor dihitung (0–100)</b>
+<ul><li>Volume hari ini dibanding rata-rata 20 hari sebelumnya 25, close di dekat high harian 20, dekat atau menembus high 20 hari 20, rentang harian mengerut dalam 5 hari terakhir 10, kenaikan hari ini 2–10% 10, close di atas MA20 10, likuiditas 5. Dikurangi 15 jika sudah naik lebih dari 25% dalam 5 hari.</li>
+<li>Uji historis menghitung, untuk setiap hari dan saham di data Anda, apakah high hari berikutnya menyentuh +10% dari close. Itu menunjukkan sentuhan intraday, bukan jaminan Anda bisa membeli sebelum naik. Data pendek, saham yang delisting tidak ikut, dan sampel kecil membuat hasilnya mudah menyesatkan.</li>
+<li>ARA mengikuti aturan BEI per 17 Des 2026: 35% (Rp11–200), 25% (di atas Rp200–5.000), 20% (di atas Rp5.000), dibulatkan ke fraksi harga.</li></ul></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tick=p=>p<200?1:p<500?2:p<2000?5:p<5000?10:25;
+const fl=p=>{const t=tick(p);return Math.floor(p/t+1e-9)*t};
+const ce=p=>{const t=tick(p);return Math.ceil(p/t-1e-9)*t};
+const ara=p=>p<=10?p+1:fl(p*(1+(p<=200?.35:p<=5000?.25:.2)));
+const f0=n=>Math.round(n).toLocaleString('id-ID');
+const pc=n=>(n>=0?'+':'')+n.toFixed(1).replace('.',',')+'%';
+const cl=x=>Math.max(0,Math.min(1,x));
+const av=(a,f,t)=>{let x=0;for(let k=f;k<t;k++)x+=a[k];return x/(t-f)};
+let DATA=null;
+function parse(txt){
+ const L=txt.trim().split(/\r?\n/);if(L.length<2)return{err:'File kosong.'};
+ const d=L[0].includes('\t')?'\t':L[0].includes(';')?';':',';
+ const H=L[0].split(d).map(h=>h.trim().toLowerCase().replace(/"/g,''));
+ const X=['kode','tanggal','open','high','low','close','volume'].map(n=>H.indexOf(n));
+ if(X.some(x=>x<0))return{err:'Kolom wajib: kode, tanggal, open, high, low, close, volume.'};
+ const m={};
+ for(let j=1;j<L.length;j++){const c=L[j].split(d).map(x=>x.trim().replace(/"/g,''));const k=(c[X[0]]||'').toUpperCase();if(!k)continue;
+  const r={d:c[X[1]],o:+c[X[2]],h:+c[X[3]],l:+c[X[4]],c:+c[X[5]],v:+c[X[6]]};
+  if(r.c>0&&r.h>0&&r.l>0&&r.v>=0)(m[k]=m[k]||[]).push(r)}
+ const S={};
+ for(const k in m){const a=m[k].sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
+  if(a.length>=25)S[k]={d:a.map(r=>r.d),h:a.map(r=>r.h),l:a.map(r=>r.l),c:a.map(r=>r.c),v:a.map(r=>r.v)}}
+ return Object.keys(S).length?{S}:{err:'Tidak ada saham dengan minimal 25 hari data.'};
+}
+function feat(s,i,P){
+ const{h,l,c,v}=s,rp=k=>(h[k]-l[k])/c[k]*100;
+ const a20=av(v,i-20,i),rv=a20>0?v[i]/a20:0,rg=h[i]-l[i],pos=rg>0?(c[i]-l[i])/rg:.5;
+ let hh=0,s5=0,s20=0;
+ for(let k=i-20;k<i;k++){hh=Math.max(hh,h[k]);const x=rp(k);s20+=x;if(k>=i-5)s5+=x}
+ const dh=(c[i]/hh-1)*100,sq=s20>0?(s5/5)/(s20/20):1;
+ const ma5=av(c,i-4,i+1),ma20=av(c,i-19,i+1);
+ const chg=(c[i]/c[i-1]-1)*100,r5=(c[i]/c[i-5]-1)*100,val=c[i]*v[i];
+ let sc=25*cl((rv-1)/2.5)+20*cl((pos-.5)/.4)+20*cl(1+dh/5)+10*cl((1-sq)/.5)+(chg<2?10*cl(chg/2):chg<=10?10:10*cl(1-(chg-10)/10))+(c[i]>ma20?(ma5>ma20?10:5):0)+5*cl(val/P.minv);
+ if(r5>25)sc-=15;
+ const fg=[];if(c[i]>=ara(c[i-1]))fg.push('ARA hari ini');if(r5>25)fg.push('Sudah naik '+r5.toFixed(0)+'% dalam 5 hari');
+ return{sc:Math.round(cl(sc/100)*100),rv,pos,dh,sq,chg,r5,val,fg,ex:val<P.minv||c[i]<P.minp};
+}
+function backtest(S,P){
+ const B=[[0,0,0,0],[0,0,0,0],[0,0,0,0]],T=[0,0,0,0];
+ for(const k in S){const s=S[k],n=s.c.length;
+  for(let i=20;i<n-1;i++){const f=feat(s,i,P);if(f.ex)continue;
+   const b=B[f.sc>=70?0:f.sc>=55?1:2],h10=s.h[i+1]>=s.c[i]*1.1,hA=s.h[i+1]>=ara(s.c[i]),ch=(s.c[i+1]/s.c[i]-1)*100;
+   for(const x of[b,T]){x[0]++;x[1]+=h10;x[2]+=hA;x[3]+=ch}}}
+ return{B,T};
+}
+function run(){
+ if(!DATA)return;
+ const P={minp:+$('minp').value||0,minv:+$('minv').value||1,mins:+$('mins').value||0,top:+$('top').value||15};
+ let md='';for(const k in DATA){const d=DATA[k].d;md=d[d.length-1]>md?d[d.length-1]:md}
+ const R=[];let adv=0,dec=0,na=0,tot=0,sum=0;
+ for(const k in DATA){const s=DATA[k],n=s.c.length;if(s.d[n-1]!==md)continue;
+  const ch=(s.c[n-1]/s.c[n-2]-1)*100;tot++;sum+=ch;if(ch>0)adv++;if(ch<0)dec++;if(s.c[n-1]>=ara(s.c[n-2]))na++;
+  const f=feat(s,n-1,P);if(!f.ex&&f.sc>=P.mins)R.push(Object.assign(f,{k,s,n}))}
+ R.sort((a,b)=>b.sc-a.sc);const T=R.slice(0,P.top);
+ const dp=tot?dec/tot*100:0,lv=dp>=75?2:dp>=60?1:0;
+ const mk=$('mk');mk.className='card st'+(lv==1?' w':lv==2?' r':'');
+ mk.innerHTML=`<b>${['Pasar hari terakhir normal','Pasar hari terakhir lemah','Pasar hari terakhir tertekan'][lv]}</b> <span class="note">Data sampai ${esc(md)}. ${['Ambil kandidat sesuai skor.','Ambil 3–5 teratas dan kecilkan posisi separuh.','Pertimbangkan tidak masuk besok kecuali gap-up kuat dan volume besar.'][lv]}</span>
+ <div class="m note" style="margin-top:6px">Saham ${tot} · naik ${adv} · turun ${dec} (${Math.round(dp)}%) · rata-rata ${pc(tot?sum/tot:0)} · ARA hari itu ${na}</div>`;
+ let h=`<table><thead><tr><th>#</th><th>Kode</th><th>Skor</th><th>Close</th><th>Hari ini</th><th>Vol relatif</th><th>Posisi di range</th><th>Jarak ke high 20H</th><th>Rentang vs 20H</th><th>5 hari</th><th>ARA besok</th><th>Pemicu beli</th><th>Lanjut jika open ≥</th><th>Catatan</th></tr></thead><tbody>`;
+ T.forEach((r,i)=>{const c=r.s.c[r.n-1],hi=ce(r.s.h[r.n-1]);
+  h+=`<tr class="m"><td>${i+1}</td><td><b>${esc(r.k)}</b></td><td><span class="bar" style="width:${r.sc*.6}px"></span>${r.sc}</td><td>${f0(c)}</td><td class="${r.chg>=0?'up':'dn'}">${pc(r.chg)}</td><td>${r.rv.toFixed(1).replace('.',',')}x</td><td>${Math.round(r.pos*100)}%</td><td>${pc(r.dh)}</td><td>${r.sq.toFixed(2).replace('.',',')}</td><td>${pc(r.r5)}</td><td>${f0(ara(c))}</td><td>${f0(hi+tick(hi))}</td><td>${f0(c)}</td><td class="wn">${esc(r.fg.join('; '))}</td></tr>`});
+ $('out').innerHTML=T.length?h+'</tbody></table>':'<p class="note">Tidak ada saham yang lolos skor minimum dan filter likuiditas.</p>';
+ $('codes').value=T.map(r=>r.k).join(', ');
+ $('tpl').value='kode,prev,open,high,low,last,vol,value,avgvol5,bid,offer,flag\n'+T.map(r=>`${r.k},${r.s.c[r.n-1]},,,,,,,${Math.round(av(r.s.v,r.n-5,r.n))},,,`).join('\n');
+ const{B,T:A}=backtest(DATA,P),bs=A[0]?A[1]/A[0]:0;
+ const row=(nm,x)=>{const n=x[0],h10=n?x[1]/n*100:0;return`<tr class="m"><td>${nm}</td><td>${f0(n)}</td><td>${h10.toFixed(1).replace('.',',')}%</td><td>${n?(x[2]/n*100).toFixed(1).replace('.',','):'0'}%</td><td>${n?pc(x[3]/n):'-'}</td><td>${n&&bs?(h10/100/bs).toFixed(1).replace('.',',')+'x':'-'}</td><td class="wn">${n<30?'Sampel kecil':''}</td></tr>`};
+ $('bt').innerHTML=`<table style="min-width:640px"><thead><tr><th>Skor</th><th>Sampel</th><th>High besok ≥ +10%</th><th>Menyentuh ARA</th><th>Rata-rata close besok</th><th>Dibanding semua</th><th></th></tr></thead><tbody>${row('70 ke atas',B[0])+row('55–69',B[1])+row('Di bawah 55',B[2])+row('Semua saham',A)}</tbody></table><p class="note">Kolom “Dibanding semua” di bawah 1,5x berarti skor hampir tidak membedakan saham yang naik dari yang tidak, di data ini.</p>`;
+}
+function load(t){const R=parse(t);if(R.err){$('out').innerHTML='<p class="dn">'+esc(R.err)+'</p>';return}DATA=R.S;run()}
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>load(String(r.result));r.readAsText(f)};
+function demo(){let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+ const rows=['kode,tanggal,open,high,low,close,volume'],P0=[120,340,880,1500,95,2600,450,210,60,5200,740,160,980,300];
+ for(let j=1;j<=14;j++){let p=P0[j-1];const dt=new Date('2026-10-05T12:00:00Z');
+  for(let d=0;d<46;d++){while(dt.getUTCDay()%6==0)dt.setUTCDate(dt.getUTCDate()+1);
+   const set=d>=44&&j%4==1,o=p,c=Math.max(1,Math.round(p*(1+(rnd()-.5)*.04+(set?.03:0)))),h=Math.round(Math.max(o,c)*(1+rnd()*.02)),l=Math.round(Math.min(o,c)*(1-rnd()*.02)),v=Math.round((2e6+rnd()*3e6)*(set?3:1));
+   rows.push(`DEMO${j},${dt.toISOString().slice(0,10)},${o},${h},${l},${c},${v}`);p=c;dt.setUTCDate(dt.getUTCDate()+1)}}
+ return rows.join('\n')}
+$('demo').onclick=()=>{$('minv').value=100000000;load(demo())};
+['minp','minv','mins','top'].forEach(id=>$(id).addEventListener('input',run));
+fetch('eod.csv',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(load).catch(()=>{});
+</script>
+</body>
+</html>
